@@ -92,6 +92,13 @@ button:disabled {
 .total {
   font-weight: 600;
   margin-top: 0;
+  margin-bottom: 0.4rem;
+}
+
+.summary {
+  margin-bottom: 0.8rem;
+  font-size: 0.92rem;
+  color: #374151;
 }
 
 table {

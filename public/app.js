@@ -4,12 +4,14 @@ const formStatus = document.getElementById("form-status");
 const listStatus = document.getElementById("list-status");
 const expenseRows = document.getElementById("expense-rows");
 const totalEl = document.getElementById("total");
+const categorySummaryEl = document.getElementById("category-summary");
 const filterCategoryInput = document.getElementById("filter-category");
 const sortDateDescCheckbox = document.getElementById("sort-date-desc");
 
 const PENDING_KEY_STORAGE = "expenseTracker.pendingExpenseKey";
 
 let visibleExpenses = [];
+let filterDebounceTimer = null;
 
 function amountToPaise(value) {
   const text = String(value ?? "").trim();
@@ -57,6 +59,20 @@ function renderExpenses(expenses) {
     return sum + (paise || 0);
   }, 0);
   totalEl.textContent = `Total: ${formatInrFromPaise(totalPaise)}`;
+
+  const totalsByCategory = expenses.reduce((acc, expense) => {
+    const paise = amountToPaise(expense.amount) || 0;
+    acc[expense.category] = (acc[expense.category] || 0) + paise;
+    return acc;
+  }, {});
+  const categoryEntries = Object.entries(totalsByCategory).sort((a, b) => b[1] - a[1]);
+  if (categoryEntries.length === 0) {
+    categorySummaryEl.textContent = "";
+  } else {
+    categorySummaryEl.textContent = `By category: ${categoryEntries
+      .map(([category, paise]) => `${category} (${formatInrFromPaise(paise)})`)
+      .join(", ")}`;
+  }
 }
 
 async function loadExpenses() {
@@ -136,7 +152,10 @@ expenseForm.addEventListener("submit", async (event) => {
 });
 
 filterCategoryInput.addEventListener("input", () => {
-  loadExpenses();
+  clearTimeout(filterDebounceTimer);
+  filterDebounceTimer = setTimeout(() => {
+    loadExpenses();
+  }, 250);
 });
 
 sortDateDescCheckbox.addEventListener("change", () => {
